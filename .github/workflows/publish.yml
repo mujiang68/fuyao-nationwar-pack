@@ -1,0 +1,30 @@
+name: publish-packs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Pillow
+        run: python3 -m pip install --quiet pillow
+      - name: Build pack zips
+        run: python3 tools/make_pack.py
+      - name: Publish to dist branch
+        run: |
+          set -euo pipefail
+          mkdir -p packs
+          cp dist/*.zip packs/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan dist
+          git rm -rf --cached .
+          git add -f packs
+          git commit -m "publish four-version resource packs"
+          git push -f origin HEAD:dist
